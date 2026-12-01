@@ -1,0 +1,33 @@
+name: dahab_phone
+description: نظام محل دهب فون — بيع وشراء الموبايلات بالـ IMEI، المخزن، العملاء والتجار والموردين، والخزن.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Firebase: the shared data for the phone and the shop computer, and it keeps working offline
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+
+  flutter_riverpod: ^2.5.1
+  mobile_scanner: ^5.2.3      # camera scanning of IMEI / barcodes (Android & iOS)
+  url_launcher: ^6.3.0        # WhatsApp report / invoice
+  shared_preferences: ^2.3.2  # remembers who is signed in on this device
+  crypto: ^3.0.5              # staff PIN hashing
+  intl: any                   # pinned by flutter_localizations, whatever Flutter version is installed
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
