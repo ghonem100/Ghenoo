@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format.dart';
+import '../core/printer.dart';
 import '../core/report.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
+import 'return_dialog.dart';
 
 /// Sales, supplier purchases and phones bought from customers, one switch apart.
 class InvoicesScreen extends ConsumerStatefulWidget {
@@ -93,22 +95,42 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
               Text('${fmtTime(inv.createdAt)} · ${inv.staffName}${inv.partyName.isEmpty ? '' : ' · ${inv.partyName}'}',
                   style: TextStyle(color: Theme.of(c).hintColor)),
               const Gap(),
-              for (final l in inv.lines)
+              for (var i = 0; i < inv.lines.length; i++)
                 ListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
-                  title: Text(l.name),
-                  subtitle: l.imei.isEmpty ? null : Text(l.imei, textDirection: TextDirection.ltr),
-                  trailing: Text('${l.qty > 1 ? '${fmt(l.qty)} × ' : ''}${fmt(l.price)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(inv.lines[i].name, style: TextStyle(
+                      decoration: inv.returned.contains(i) ? TextDecoration.lineThrough : null)),
+                  subtitle: Text([
+                    if (inv.lines[i].imei.isNotEmpty) inv.lines[i].imei,
+                    if (inv.returned.contains(i)) 'مرتجع',
+                  ].join(' · ')),
+                  trailing: Text('${inv.lines[i].qty > 1 ? '${fmt(inv.lines[i].qty)} × ' : ''}${fmt(inv.lines[i].price)}',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               const Divider(),
               if (inv.discount > 0) Text('خصم ${money(inv.discount)}'),
               Text('الإجمالي ${money(inv.total)} · مدفوع ${money(inv.paid)}${inv.due > 0.5 ? ' · باقي ${money(inv.due)}' : ''}',
                   style: const TextStyle(fontWeight: FontWeight.w800)),
+              if (inv.returnedValue > 0) Text('مرتجع ${money(inv.returnedValue)}', style: const TextStyle(color: AppColors.danger)),
               if (me.role.seeCost && inv.kind == 'sale') Text('المكسب ${money(inv.profit)}', style: const TextStyle(color: AppColors.good)),
               const Gap(14),
-              if (inv.kind == 'sale')
-                FilledButton.icon(icon: const Icon(Icons.send), label: const Text('ابعتها للعميل واتساب'),
-                    onPressed: () => sendWhatsApp(invoiceText(shop, inv), phone: inv.partyPhone)),
+              if (inv.kind == 'sale') ...[
+                Row(children: [
+                  Expanded(child: FilledButton.icon(icon: const Icon(Icons.print), label: const Text('اطبع'),
+                      onPressed: () => ReceiptPrinter.printInvoice(shop, inv))),
+                  const SizedBox(width: 8),
+                  Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.send), label: const Text('واتساب'),
+                      onPressed: () => sendWhatsApp(invoiceText(shop, inv), phone: inv.partyPhone))),
+                ]),
+                if (!inv.fullyReturned) ...[
+                  const Gap(8),
+                  TextButton.icon(
+                    icon: const Icon(Icons.undo, color: AppColors.danger),
+                    label: const Text('مرتجع / إلغاء الفاتورة', style: TextStyle(color: AppColors.danger)),
+                    onPressed: () { Navigator.pop(c); returnDialog(context, ref, inv); },
+                  ),
+                ],
+              ],
             ]),
           ),
         ),

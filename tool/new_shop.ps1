@@ -24,6 +24,9 @@ if (-not (Test-Path "android")) {
   Step "Adding the Android / Windows project folders (first time only)"
   Run "flutter create . --platforms=android,windows --org com.ghino --project-name ghino"
 }
+if (-not (Test-Path "android/key.properties")) {
+  throw "The release key isn't set up yet. Run once: powershell -ExecutionPolicy Bypass -File tool\setup_signing.ps1"
+}
 
 Step "Creating the Firebase project $ProjectId"
 Run "firebase projects:create $ProjectId --display-name `"Ghino $ProjectId`""

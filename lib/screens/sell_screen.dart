@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format.dart';
+import '../core/printer.dart';
 import '../core/report.dart';
 import '../core/theme.dart';
 import '../data/cart.dart';
@@ -123,7 +124,9 @@ class _SellScreenState extends ConsumerState<SellScreen> {
       content: Text('الإجمالي ${money(inv.total)}${inv.due > 0.5 ? '\nالباقي على ${inv.partyName}: ${money(inv.due)}' : ''}',
           textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
       actions: [
-        OutlinedButton.icon(icon: const Icon(Icons.send), label: const Text('ابعتها للعميل واتساب'),
+        OutlinedButton.icon(icon: const Icon(Icons.print), label: const Text('اطبع'),
+            onPressed: () => ReceiptPrinter.printInvoice(shop, inv)),
+        OutlinedButton.icon(icon: const Icon(Icons.send), label: const Text('واتساب'),
             onPressed: () => sendWhatsApp(invoiceText(shop, inv), phone: inv.partyPhone)),
         FilledButton(onPressed: () => Navigator.pop(c), child: const Text('فاتورة جديدة')),
       ],

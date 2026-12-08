@@ -22,6 +22,8 @@ dependencies:
   url_launcher: ^6.3.0        # WhatsApp report / invoice
   shared_preferences: ^2.3.2  # remembers who is signed in on this device
   crypto: ^3.0.5              # staff PIN hashing
+  pdf: ^3.11.1                # receipts
+  printing: ^5.13.4           # send receipts to the shop's printer
   intl: any                   # pinned by flutter_localizations, whatever Flutter version is installed
 
 dev_dependencies:
@@ -31,3 +33,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/   # Noto Naskh Arabic + Noto Sans, for printed receipts (OFL licence in the folder)

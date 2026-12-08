@@ -260,6 +260,55 @@ class Repo {
         pay: account, tier: tier, staffName: by.name, profit: profit);
   }
 
+  Future<Invoice?> invoiceByNo(String no) async {
+    final q = await invoices.where('no', isEqualTo: no).limit(1).get();
+    return q.docs.isEmpty ? null : Invoice.fromDoc(q.docs.first);
+  }
+
+  /// Takes lines of a sale back: phones go back on the shelf, pieces back in stock, and the
+  /// money either leaves a till or comes off what the customer owes. The day's totals and the
+  /// seller's numbers go down by what the lines were really sold for (after the discount).
+  Future<double> returnLines(Invoice inv, List<int> idx,
+      {required bool toAccount, required String account, String reason = '', required Staff by}) async {
+    final todo = idx.where((i) => i >= 0 && i < inv.lines.length && !inv.returned.contains(i)).toList();
+    if (todo.isEmpty) return 0;
+    final b = db.batch();
+    var value = 0.0, cost = 0.0, phones = 0, iphones = 0, pieces = 0;
+    for (final i in todo) {
+      final l = inv.lines[i];
+      value += inv.lineValue(i);
+      cost += l.cost * l.qty;
+      if (l.type == 'unit') {
+        phones++;
+        if (l.isApple) iphones++;
+        b.set(units.doc(l.refId), {
+          'status': 'stock', 'returnedAt': _now, 'soldAt': FieldValue.delete(), 'saleNo': FieldValue.delete(),
+          'soldPrice': FieldValue.delete(), 'soldTo': FieldValue.delete(),
+        }, SetOptions(merge: true));
+      } else if (l.type == 'item') {
+        pieces += l.qty;
+        b.set(items.doc(l.refId), {'qty': FieldValue.increment(l.qty)}, SetOptions(merge: true));
+      }
+    }
+    value = (value * 100).roundToDouble() / 100;
+    b.set(invoices.doc(inv.id), {
+      'returned': FieldValue.arrayUnion(todo), 'returnedValue': FieldValue.increment(value),
+      'returnNote': reason, 'returnedBy': by.name, 'returnedAt': _now,
+    }, SetOptions(merge: true));
+    final what = 'مرتجع من فاتورة ${inv.no}${reason.isEmpty ? '' : ' — $reason'}';
+    if (toAccount && inv.partyId.isNotEmpty) {
+      _ledger(b, inv.partyId, what: what, amount: -value, by: by, ref: inv.id);
+    } else {
+      _money(b, account: account, amount: -value, cat: 'مرتجع بيع', note: what, by: by, ref: inv.id);
+    }
+    // the return comes off the numbers of whoever made the sale, not whoever took it back
+    final seller = inv.staffId.isEmpty ? by : Staff(id: inv.staffId, name: inv.staffName, role: Role.seller);
+    _day(b, {'sales': -value, 'profit': -(value - cost), 'phones': -phones, 'iphone': -iphones, 'items': -pieces, 'returns': value},
+        by: seller, staffInc: {'sales': -value, 'phones': -phones});
+    _commit(b);
+    return value;
+  }
+
   /// Hold a phone for a customer against a deposit.
   Future<void> reserve(Unit u, {required String forName, required double deposit, required String account, required Staff by}) async {
     final b = db.batch();

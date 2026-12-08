@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/printer.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
@@ -32,6 +33,8 @@ class MoreScreen extends ConsumerWidget {
           const Gap(8),
           tile(Icons.account_balance_wallet_outlined, 'الخزن والمصروفات', 'الكاش والمحافظ والتحويلات', () => push(const MoneyScreen())),
         ],
+        const Gap(8),
+        tile(Icons.print_outlined, 'الطابعة', 'طابعة الإيصالات ومقاس الورق على الجهاز ده', () => push(const PrinterScreen())),
         if (me.role.manageStaff) ...[
           const Gap(8),
           tile(Icons.badge_outlined, 'الموظفين والصلاحيات', 'إضافة موظف ورقمه السري', () => push(const StaffScreen())),
@@ -156,4 +159,81 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
           ),
         ]),
       );
+}
+
+/// Which printer gets the receipts on this device, and the roll width.
+class PrinterScreen extends ConsumerStatefulWidget {
+  const PrinterScreen({super.key});
+  @override
+  ConsumerState<PrinterScreen> createState() => _PrinterScreenState();
+}
+
+class _PrinterScreenState extends ConsumerState<PrinterScreen> {
+  int mm = 80;
+  String? url;
+  bool canChoose = false;
+  List<({String name, String url})> list = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final m = await ReceiptPrinter.paperMm(), u = await ReceiptPrinter.printerUrl(), c = await ReceiptPrinter.canChoosePrinter();
+    final ps = c ? await ReceiptPrinter.printers() : const [];
+    if (!mounted) return;
+    setState(() {
+      mm = m; url = u; canChoose = c;
+      list = [for (final p in ps) (name: p.name, url: p.url)];
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shop = ref.watch(shopProvider).valueOrNull ?? Shop();
+    return Scaffold(
+      appBar: AppBar(title: const Text('الطابعة')),
+      body: PageBody(max: 600, children: [
+        const Text('مقاس ورق الإيصال', style: TextStyle(fontWeight: FontWeight.w800)),
+        const Gap(8),
+        SegmentedButton<int>(
+          segments: const [ButtonSegment(value: 80, label: Text('٨٠ مم')), ButtonSegment(value: 58, label: Text('٥٨ مم'))],
+          selected: {mm},
+          onSelectionChanged: (s) { setState(() => mm = s.first); ReceiptPrinter.setPaperMm(s.first); },
+        ),
+        const Gap(18),
+        if (canChoose) ...[
+          const Text('طابعة الإيصالات', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('لو اخترت طابعة، الإيصال بيطبع عليها على طول من غير ما يسألك.'),
+          const Gap(8),
+          DropdownButtonFormField<String>(
+            value: list.any((p) => p.url == url) ? url : '',
+            isExpanded: true,
+            items: [
+              const DropdownMenuItem(value: '', child: Text('— اسألني كل مرة —')),
+              for (final p in list) DropdownMenuItem(value: p.url, child: Text(p.name)),
+            ],
+            onChanged: (v) { setState(() => url = (v ?? '').isEmpty ? null : v); ReceiptPrinter.setPrinterUrl(url); },
+          ),
+        ] else
+          const Text('على الموبايل الإيصال بيفتح شاشة الطباعة بتاعة الموبايل، ومنها تختار طابعة بلوتوث أو تحفظه PDF وتبعته.'),
+        const Gap(18),
+        FilledButton.icon(
+          icon: const Icon(Icons.receipt_long),
+          label: const Text('اطبع إيصال تجربة'),
+          onPressed: () => ReceiptPrinter.printInvoice(shop, Invoice(
+            id: 'test', no: 'F-تجربة', kind: 'sale', partyName: 'عميل تجربة', staffName: ref.read(meProvider)?.name ?? '',
+            lines: [Line(type: 'unit', name: 'iPhone 13 128GB أزرق', imei: '356789012345671', price: 23000, warrantyDays: 30),
+                    Line(type: 'item', name: 'جراب سيليكون', qty: 2, price: 150)],
+            total: 23300, paid: 23300,
+          )),
+        ),
+        const Gap(8),
+        const Text('لو الإيصال طالع صغير أو مقطوع من الجنب: غيّر المقاس فوق، واتأكد إن مقاس الورق في إعدادات الطابعة على الويندوز هو نفسه.',
+            style: TextStyle(fontSize: 12.5)),
+      ]),
+    );
+  }
 }

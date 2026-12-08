@@ -207,9 +207,18 @@ class Invoice {
   Invoice({required this.id, required this.no, required this.kind, this.partyId = '', this.partyName = '',
       this.partyPhone = '', required this.lines, this.discount = 0, required this.total, required this.paid,
       this.pay = 'كاش', this.tier = 'retail', this.staffName = '', this.note = '', DateTime? createdAt,
-      this.profit = 0})
+      this.profit = 0, this.staffId = '', this.returned = const [], this.returnedValue = 0})
       : createdAt = createdAt ?? DateTime.now();
-  final String id, no, partyId, partyName, partyPhone, pay, tier, staffName, note;
+  final String id, no, partyId, partyName, partyPhone, pay, tier, staffName, note, staffId;
+  /// indexes of the lines already returned, and what they were worth
+  final List<int> returned;
+  final double returnedValue;
+  bool get fullyReturned => lines.isNotEmpty && returned.length >= lines.length;
+  /// what a line was really sold for once the invoice discount is spread over it
+  double lineValue(int i) {
+    final sub = subtotal;
+    return sub <= 0 ? 0 : lines[i].total * (total / sub);
+  }
   /// sale | purchase | buy
   final String kind;
   final List<Line> lines;
@@ -227,7 +236,9 @@ class Invoice {
       lines: ((m['lines'] as List?) ?? []).map((e) => Line.fromMap(e as Map)).toList(),
       discount: _n(m['discount']), total: _n(m['total']), paid: _n(m['paid']), pay: _s(m['pay']),
       tier: m['tier'] ?? 'retail', staffName: _s(m['staffName']), note: _s(m['note']),
-      createdAt: _ts(m['createdAt']), profit: _n(m['profit']),
+      createdAt: _ts(m['createdAt']), profit: _n(m['profit']), staffId: _s(m['staffId']),
+      returned: ((m['returned'] as List?) ?? []).map((e) => (e as num).toInt()).toList(),
+      returnedValue: _n(m['returnedValue']),
     );
   }
 }

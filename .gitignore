@@ -13,3 +13,8 @@ build/
 
 # per-shop builds made by tool/new_shop.ps1
 dist/
+
+# release signing - never commit
+android/key.properties
+*.jks
+*.keystore

@@ -32,10 +32,12 @@ final _rnd = Random.secure();
 String newId() =>
     DateTime.now().microsecondsSinceEpoch.toRadixString(36) + _rnd.nextInt(1 << 30).toRadixString(36);
 
-/// Short human number for invoices: F1201-482
+/// Invoice number from the date and time to the second: F1208-143207.
+/// A random 3-digit suffix repeated within a busy day; the clock doesn't.
 String docNo(String prefix) {
   final d = DateTime.now();
-  return '$prefix${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}-${_rnd.nextInt(1000).toString().padLeft(3, '0')}';
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '$prefix${two(d.month)}${two(d.day)}-${two(d.hour)}${two(d.minute)}${two(d.second)}';
 }
 
 double toNum(String? s) {

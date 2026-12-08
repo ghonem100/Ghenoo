@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
 import 'buy_screen.dart';
+import 'return_dialog.dart';
 import 'unit_form.dart';
 
 /// Scan anything, anywhere: a phone opens its card, an accessory goes into the cart,
@@ -105,6 +106,20 @@ Future<void> showUnitSheet(BuildContext context, WidgetRef ref, Unit u) {
                 ref.read(navProvider.notifier).state = 2;
               },
             ),
+          if (u.status == 'sold' && u.saleNo.isNotEmpty) ...[
+            const Gap(8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.undo),
+              label: Text('مرتجع — رجّع الجهاز من فاتورة ${u.saleNo}'),
+              onPressed: () async {
+                Navigator.pop(c);
+                final inv = await ref.read(repoProvider).invoiceByNo(u.saleNo);
+                if (!context.mounted) return;
+                if (inv == null) return toast(context, 'مش لاقي الفاتورة ${u.saleNo}', error: true);
+                await returnDialog(context, ref, inv, onlyRefId: u.id);
+              },
+            ),
+          ],
           if (u.status == 'stock') ...[
             const Gap(8),
             OutlinedButton.icon(icon: const Icon(Icons.bookmark_add_outlined), label: const Text('حجز بعربون'),
