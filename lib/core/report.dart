@@ -1,6 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
+import 'brand.dart';
 import 'format.dart';
 
 /// The end-of-day message for the owner's WhatsApp.
@@ -14,7 +15,7 @@ String dailyReport({required Shop shop, required DayStats d, required List<Unit>
   final due = parties.where((p) => p.isSupplier && p.balance > 0).fold<double>(0, (t, p) => t + p.balance);
   final cash = tills.values.fold<double>(0, (t, v) => t + v);
   final L = <String>[
-    '📋 ${shop.name} — تقرير ${fmtDate(when)}',
+    '📋 ${shop.title} — تقرير ${fmtDate(when)}',
     '',
     '💰 المبيعات: ${money(d.sales)} (${fmt(d.invoices)} فاتورة)',
     '📈 المكسب: ${money(d.profit)}',
@@ -54,7 +55,7 @@ Future<void> sendWhatsApp(String text, {String phone = ''}) async {
 /// The invoice as a WhatsApp message to the customer.
 String invoiceText(Shop shop, Invoice inv) {
   final L = <String>[
-    '🧾 *${shop.name}* — فاتورة ${inv.no}',
+    '🧾 *${shop.title}* — فاتورة ${inv.no}',
     fmtTime(inv.createdAt),
     if (inv.partyName.isNotEmpty) 'العميل: ${inv.partyName}',
     '',
@@ -69,6 +70,8 @@ String invoiceText(Shop shop, Invoice inv) {
     '',
     shop.terms,
     if (shop.phone.isNotEmpty) 'للتواصل: ${shop.phone}',
+    '',
+    '— $appName · $appTagline',
   ];
   return L.join('\n');
 }

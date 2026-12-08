@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../core/brand.dart';
+
 // ---------------------------------------------------------------------------
 // Fixed lists used across the app
 // ---------------------------------------------------------------------------
@@ -271,12 +273,14 @@ class Staff {
 }
 
 class Shop {
-  Shop({this.name = 'دهب فون', this.phone = '', this.addr = '', this.wa = '',
+  Shop({this.name = '', this.phone = '', this.addr = '', this.wa = '',
       this.terms = 'الاستبدال خلال ١٤ يوم بالفاتورة وبحالة الجهاز الأصلية.'});
   final String name, phone, addr, wa, terms;
+  /// the shop's own name once it's set; the product name until then
+  String get title => name.trim().isEmpty ? appName : name.trim();
   factory Shop.fromMap(Map<String, dynamic>? m) => m == null
       ? Shop()
-      : Shop(name: m['name'] ?? 'دهب فون', phone: _s(m['phone']), addr: _s(m['addr']), wa: _s(m['wa']),
+      : Shop(name: _s(m['name']), phone: _s(m['phone']), addr: _s(m['addr']), wa: _s(m['wa']),
           terms: m['terms'] ?? Shop().terms);
   Map<String, dynamic> toMap() => {'name': name, 'phone': phone, 'addr': addr, 'wa': wa, 'terms': terms};
 }

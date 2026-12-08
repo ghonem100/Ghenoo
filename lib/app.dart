@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/brand.dart';
 import 'core/theme.dart';
 import 'data/models.dart';
 import 'data/providers.dart';
@@ -14,7 +15,7 @@ class DahabApp extends StatelessWidget {
   const DahabApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'دهب فون',
+        title: appName,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
@@ -88,6 +89,8 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 400),
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
               const _Logo(),
+              const Gap(8),
+              const _Brand(),
               const Gap(18),
               Text(_create ? 'إنشاء حساب المحل' : 'دخول حساب المحل', textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -112,6 +115,15 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 }
 
+class _Brand extends StatelessWidget {
+  const _Brand();
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        const Text(appName, textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        Text(appTagline, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
+      ]);
+}
+
 class _Logo extends StatelessWidget {
   const _Logo();
   @override
@@ -123,7 +135,7 @@ class _Logo extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
           ),
           alignment: Alignment.center,
-          child: const Text('د', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900)),
+          child: const Text(appLetter, style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900)),
         ),
       );
 }
@@ -137,16 +149,18 @@ class StaffGate extends ConsumerStatefulWidget {
 
 class _StaffGateState extends ConsumerState<StaffGate> {
   String? _pick;
-  final _pin = TextEditingController(), _name = TextEditingController();
+  final _pin = TextEditingController(), _name = TextEditingController(), _shop = TextEditingController();
   String _err = '';
 
   void _enter(List<Staff> active) {
     final repo = ref.read(repoProvider);
     final pin = _pin.text.trim();
     if (active.isEmpty) {
+      if (_shop.text.trim().isEmpty) return setState(() => _err = 'اكتب اسم المحل');
       if (_name.text.trim().isEmpty) return setState(() => _err = 'اكتب اسمك');
       if (!RegExp(r'^\d{4,8}$').hasMatch(pin)) return setState(() => _err = 'الرقم السري من ٤ لـ ٨ أرقام');
       final id = repo.saveStaff(name: _name.text, role: Role.owner, pin: pin);
+      repo.saveShop(Shop(name: _shop.text.trim()));
       ref.read(sessionProvider.notifier).signIn(id);
       return;
     }
@@ -179,8 +193,11 @@ class _StaffGateState extends ConsumerState<StaffGate> {
                 Text(setup ? 'أول مرة؟ اعمل حساب صاحب المحل' : 'مين بيشتغل دلوقتي؟', textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 const Gap(16),
-                if (setup)
-                  TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسمك (هتبقى صاحب المحل)'))
+                if (setup) ...[
+                  TextField(controller: _shop, decoration: const InputDecoration(labelText: 'اسم المحل', hintText: 'هيظهر في الفواتير والتقارير')),
+                  const Gap(),
+                  TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسمك (هتبقى صاحب المحل)')),
+                ]
                 else
                   Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
                     for (final s in active)

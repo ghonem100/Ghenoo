@@ -43,7 +43,7 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(shop.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(shop.title, style: const TextStyle(fontWeight: FontWeight.w900)),
           Text('${me.name} · ${roleNames[me.role]}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
         ]),
         actions: [

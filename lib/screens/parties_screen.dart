@@ -171,7 +171,7 @@ class PartyScreen extends ConsumerWidget {
             Expanded(child: OutlinedButton.icon(
               icon: const Icon(Icons.send),
               label: const Text('فكّره على واتساب'),
-              onPressed: () => sendWhatsApp('أهلاً ${p.name}، ده تذكير من ${shop.name} — الحساب اللي عليك ${money(p.balance)}. شكراً ليك 🌟', phone: p.phone),
+              onPressed: () => sendWhatsApp('أهلاً ${p.name}، ده تذكير من ${shop.title} — الحساب اللي عليك ${money(p.balance)}. شكراً ليك 🌟', phone: p.phone),
             )),
           ],
         ]),

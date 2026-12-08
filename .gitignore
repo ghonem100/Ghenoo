@@ -10,3 +10,6 @@ build/
 *.iml
 .DS_Store
 /android/app/google-services.json.bak
+
+# per-shop builds made by tool/new_shop.ps1
+dist/
