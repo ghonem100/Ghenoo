@@ -8,6 +8,8 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
 import 'buy_screen.dart';
+import 'labels_ui.dart';
+import '../core/labels.dart';
 import 'return_dialog.dart';
 import 'unit_form.dart';
 
@@ -119,6 +121,11 @@ Future<void> showUnitSheet(BuildContext context, WidgetRef ref, Unit u) {
                 await returnDialog(context, ref, inv, onlyRefId: u.id);
               },
             ),
+          ],
+          if (u.inStock) ...[
+            const Gap(8),
+            OutlinedButton.icon(icon: const Icon(Icons.qr_code_2), label: const Text('اطبع ملصق باركود'),
+                onPressed: () => printLabelsUi(context, ref, [LabelData.unit(u)])),
           ],
           if (u.status == 'stock') ...[
             const Gap(8),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/printer.dart';
+import '../core/labels.dart';
+import 'labels_ui.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
@@ -173,6 +175,9 @@ class _PrinterScreenState extends ConsumerState<PrinterScreen> {
   String? url;
   bool canChoose = false;
   List<({String name, String url})> list = [];
+  (int, int) labelSize = (50, 25);
+  String? labelUrl;
+  bool labelPrice = true, labelShop = true;
 
   @override
   void initState() {
@@ -183,9 +188,12 @@ class _PrinterScreenState extends ConsumerState<PrinterScreen> {
   Future<void> _load() async {
     final m = await ReceiptPrinter.paperMm(), u = await ReceiptPrinter.printerUrl(), c = await ReceiptPrinter.canChoosePrinter();
     final ps = c ? await ReceiptPrinter.printers() : const [];
+    final ls = await LabelPrinter.size(), lu = await LabelPrinter.printerUrl();
+    final lp = await LabelPrinter.showPrice(), lsh = await LabelPrinter.showShop();
     if (!mounted) return;
     setState(() {
       mm = m; url = u; canChoose = c;
+      labelSize = ls; labelUrl = lu; labelPrice = lp; labelShop = lsh;
       list = [for (final p in ps) (name: p.name, url: p.url)];
     });
   }
@@ -232,6 +240,56 @@ class _PrinterScreenState extends ConsumerState<PrinterScreen> {
         ),
         const Gap(8),
         const Text('لو الإيصال طالع صغير أو مقطوع من الجنب: غيّر المقاس فوق، واتأكد إن مقاس الورق في إعدادات الطابعة على الويندوز هو نفسه.',
+            style: TextStyle(fontSize: 12.5)),
+        const Divider(height: 40),
+        const Text('ملصقات الباركود', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const Text('مقاس الملصق (العرض × الطول بالمللي) — بص على بكرة الملصقات.'),
+        const Gap(8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final z in LabelPrinter.sizes)
+            ChoiceChip(
+              label: Text('${z.$1} × ${z.$2}', textDirection: TextDirection.ltr),
+              selected: labelSize == z,
+              onSelected: (_) { setState(() => labelSize = z); LabelPrinter.setSize(z.$1, z.$2); },
+            ),
+        ]),
+        const Gap(12),
+        if (canChoose) ...[
+          const Text('طابعة الملصقات', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Gap(8),
+          DropdownButtonFormField<String>(
+            value: list.any((p) => p.url == labelUrl) ? labelUrl : '',
+            isExpanded: true,
+            items: [
+              const DropdownMenuItem(value: '', child: Text('— اسألني كل مرة —')),
+              for (final p in list) DropdownMenuItem(value: p.url, child: Text(p.name)),
+            ],
+            onChanged: (v) { setState(() => labelUrl = (v ?? '').isEmpty ? null : v); LabelPrinter.setPrinterUrl(labelUrl); },
+          ),
+        ],
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('اطبع السعر على الملصق'),
+          value: labelPrice,
+          onChanged: (v) { setState(() => labelPrice = v); LabelPrinter.setShowPrice(v); },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('اطبع اسم المحل'),
+          value: labelShop,
+          onChanged: (v) { setState(() => labelShop = v); LabelPrinter.setShowShop(v); },
+        ),
+        const Gap(8),
+        FilledButton.icon(
+          icon: const Icon(Icons.qr_code_2),
+          label: const Text('اطبع ملصق تجربة'),
+          onPressed: () => printLabelsUi(context, ref, const [
+            LabelData(title: 'iPhone 13 128GB', sub: 'أزرق · بطارية 88%', code: '356789012345671', price: 23000),
+          ]),
+        ),
+        const Gap(8),
+        const Text('لو الملصق طالع مقلوب أو على ملصقين: من الويندوز افتح Printers & scanners ← طابعة الملصقات ← Printing preferences، '
+            'وخلّي مقاس الورق نفس المقاس اللي اخترته هنا.',
             style: TextStyle(fontSize: 12.5)),
       ]),
     );

@@ -6,6 +6,8 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../widgets/common.dart';
+import '../core/labels.dart';
+import 'labels_ui.dart';
 
 /// The phone spec fields, shared by receiving, buying and editing.
 /// Battery health shows for iPhone only; Android shows RAM instead.
@@ -188,6 +190,14 @@ class _ReceiveUnitsScreenState extends ConsumerState<ReceiveUnitsScreen> {
     await ref.read(repoProvider).receiveUnits(template: f.toUnit(), imeis: imeis, supplier: sup, paid: paid, account: account, by: me);
     if (!mounted) return;
     toast(context, 'اتضاف ${fmt(imeis.length)} جهاز للمخزن');
+    if (await confirm(context, 'تطبع ملصقات باركود للأجهزة دي (${fmt(imeis.length)})؟', yes: 'اطبع')) {
+      final t = f.toUnit();
+      if (!mounted) return;
+      await printLabelsUi(context, ref, [
+        for (final i in imeis) LabelData(title: t.title, sub: t.specs, code: i, price: t.retail),
+      ]);
+    }
+    if (!mounted) return;
     Navigator.pop(context);
   }
 

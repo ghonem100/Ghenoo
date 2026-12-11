@@ -9,6 +9,8 @@ import '../data/providers.dart';
 import '../widgets/common.dart';
 import 'unit_form.dart';
 import 'unit_sheet.dart';
+import 'labels_ui.dart';
+import '../core/labels.dart';
 
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key, this.onlyOld = false});
@@ -179,6 +181,9 @@ void _itemSheet(BuildContext context, WidgetRef ref, Item it, Staff me) {
             Navigator.pop(c);
             ref.read(navProvider.notifier).state = 2;
           }),
+          const Gap(8),
+          OutlinedButton.icon(icon: const Icon(Icons.qr_code_2), label: const Text('اطبع ملصقات باركود'),
+              onPressed: () => printLabelsUi(context, ref, [LabelData.item(it)], askCopies: it.qty)),
           if (me.role.manageStock) ...[
             const Gap(8),
             OutlinedButton.icon(icon: const Icon(Icons.local_shipping_outlined), label: const Text('توريد كمية جديدة'),
