@@ -133,6 +133,7 @@ class _ReceiveUnitsScreenState extends ConsumerState<ReceiveUnitsScreen> {
   final f = DevForm();
   final imeis = <String>[];
   final _typed = TextEditingController(), _paid = TextEditingController();
+  final _imeiFocus = FocusNode();
   Party? sup;
   String account = accounts.first;
   bool busy = false;
@@ -149,11 +150,25 @@ class _ReceiveUnitsScreenState extends ConsumerState<ReceiveUnitsScreen> {
     if (imeis.contains(c)) return toast(context, 'الرقم ده متضاف بالفعل', error: true);
     setState(() => imeis.add(c));
     _typed.clear();
+    _imeiFocus.requestFocus();
+  }
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    _paid.dispose();
+    _imeiFocus.dispose();
+    super.dispose();
   }
 
   Future<void> _save() async {
     final me = ref.read(meProvider)!;
     if (f.model.text.trim().isEmpty) return toast(context, 'اكتب الموديل', error: true);
+    final pending = digits(_typed.text);
+    if (pending.isNotEmpty && !imeis.contains(pending)) {
+      setState(() => imeis.add(pending));
+      _typed.clear();
+    }
     if (imeis.isEmpty) return toast(context, 'امسح IMEI جهاز واحد على الأقل', error: true);
     final cost = toNum(f.cost.text);
     if (cost <= 0) return toast(context, 'اكتب سعر الشراء', error: true);
@@ -188,9 +203,13 @@ class _ReceiveUnitsScreenState extends ConsumerState<ReceiveUnitsScreen> {
         ...f.fields(setState, showImei2: false),
         const SectionTitle('الأجهزة'),
         Row(children: [
-          Expanded(child: TextField(controller: _typed, textDirection: TextDirection.ltr, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'IMEI', hintText: 'امسح أو اكتب وادوس Enter'), onSubmitted: _add)),
+          Expanded(child: TextField(controller: _typed, focusNode: _imeiFocus, textDirection: TextDirection.ltr,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'IMEI', hintText: 'امسح أو اكتب وادوس Enter أو +'),
+              onSubmitted: (v) => _add(digits(v)))),
           const SizedBox(width: 8),
+          IconButton.filledTonal(tooltip: 'ضيف الرقم', icon: const Icon(Icons.add), onPressed: () => _add(digits(_typed.text))),
+          const SizedBox(width: 4),
           IconButton.filled(icon: const Icon(Icons.qr_code_scanner), onPressed: () async => _add(await scanCode(context))),
         ]),
         const Gap(8),
